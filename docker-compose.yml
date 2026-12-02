@@ -1,19 +1,25 @@
 # This file is designed for production server deployment, not local development work
-# For a containerized local dev environment, see: https://github.com/mastodon/mastodon/blob/main/docs/DEVELOPMENT.md#docker
+# For a containerized local dev environment,
+# see: https://github.com/mastodon/mastodon/blob/main/docs/DEVELOPMENT.md#docker
 
 services:
   db:
     restart: always
-    image: postgres:14-alpine
+    image: postgres:17-alpine
     shm_size: 256mb
     networks:
       - internal_network
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
-      - ./postgres14:/var/lib/postgresql/data
+      - ./postgres17:/var/lib/postgresql/data
     environment:
-      - 'POSTGRES_HOST_AUTH_METHOD=trust'
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "b302358ae926bacd1909d19e3914a670a020b4f7"
+      POSTGRES_DB: postgres
 
   redis:
     restart: always
@@ -24,6 +30,24 @@ services:
       test: ['CMD', 'redis-cli', 'ping']
     volumes:
       - ./redis:/data
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    restart: always
+    command: /data
+    environment:
+      RUSTFS_ACCESS_KEY: "ba6b15fe106f217b7261a7371064a0fe9f423fa5"
+      RUSTFS_SECRET_KEY: "a9c9be607c7d4cfbc80be7c32d38710a12951f28"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: "error"
+    networks:
+      - internal_network
+    ports:
+      - "127.0.0.1:9090:9000"
+    volumes:
+      - ./rustfs/data:/data
 
   # es:
   #   restart: always
